@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web GIS Grand Ouagadougou</title>
+
+<link rel="stylesheet" href="./resources/ol.css">
+<link rel="stylesheet" href="resources/fontawesome-all.min.css">
+<link rel="stylesheet" href="resources/photon-geocoder-autocomplete.min.css">
+<link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+<link rel="stylesheet" href="./resources/qgis2web.css">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+:root {
+    --navy: #17365D;
+    --navy-dark: #0f2a4a;
+    --blue: #2878B5;
+    --ink: #263445;
+    --ink-soft: #334155;
+    --muted: #64748b;
+    --page: #f1f5f9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--page);
+    color: var(--ink);
+}
+
+header {
+    background: linear-gradient(135deg, #17365D 0%, #1f4a7d 100%);
+    color: white;
+    padding: 22px 28px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+header p {
+    margin: 6px 0 0;
+    color: #dce6f1;
+    font-size: 13px;
+}
+
+/* Indicateurs clés : texte à plat, sans cadre */
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    padding: 22px 28px 18px;
+}
+
+.kpi {
+    background: transparent;
+    padding: 6px 4px;
+}
+
+.kpi span {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-weight: 700;
+}
+
+.kpi h2 {
+    color: var(--navy);
+    font-size: 30px;
+    font-weight: 700;
+    margin: 8px 0 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi small { color: var(--muted); font-size: 12px; }
+
+.content {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    gap: 20px;
+    padding: 0 28px 26px;
+}
+
+.panel {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(15, 42, 74, .06), 0 6px 18px rgba(15, 42, 74, .05);
+    min-width: 0;
+}
+
+.panel h3 {
+    color: var(--navy);
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* Barre d'outils de la carte */
+.map-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 20px;
+    margin: 0 0 14px;
+}
+
+.tool {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tool > label,
+.tool > .tool-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+#indicator-select {
+    min-width: 230px;
+    max-width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    font-family: inherit;
+}
+
+#indicator-select:focus-visible,
+.seg button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.seg {
+    display: inline-flex;
+    background: #eaf0f6;
+    border-radius: 9px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.seg button:hover { color: var(--navy); }
+
+.seg button[aria-pressed="true"] {
+    background: white;
+    color: var(--navy);
+    box-shadow: 0 1px 3px rgba(15, 42, 74, .18);
+}
+
+#map {
+    width: 100%;
+    height: 590px;
+    position: relative;
+    background: #f4f7fa;
+    border-radius: 10px;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+    touch-action: pan-y;
+}
+
+#map .ol-viewport {
+    overflow: hidden !important;
+    overscroll-behavior: contain;
+}
+
+/* Popup standard QGIS2Web masqué */
+#popup {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* Infobulle de survol */
+#map-tooltip {
+    position: absolute;
+    z-index: 1000;
+    display: none;
+    pointer-events: none;
+    background: rgba(15, 42, 74, .95);
+    color: #fff;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(15, 42, 74, .3);
+}
+
+.ol-control > * {
+    background-color: #f8f8f8 !important;
+    color: #444 !important;
+}
+
+.ol-control {
+    background-color: rgba(255,255,255,.4) !important;
+}
+
+#map-hint {
+    margin: 10px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* Légende */
+#map-legend {
+    margin: 14px 0 0;
+    font-size: 11px;
+    color: #475569;
+}
+
+.legend-title {
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+    font-size: 12px;
+}
+
+.legend-scale {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.legend-swatch {
+    display: block;
+    height: 9px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px rgba(15, 42, 74, .12);
+}
+
+.legend-label {
+    display: block;
+    margin-top: 5px;
+    text-align: center;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+#chart-container {
+    height: 310px;
+    position: relative;
+}
+
+/* Fiche commune */
+.selected {
+    margin-top: 22px;
+    padding: 18px;
+    border-radius: 10px;
+    background: #f4f7fa;
+}
+
+.selected h4 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 16px;
+}
+
+.selected-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+.stats { margin: 12px 0 0; }
+
+.stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    font-size: 13px;
+}
+
+.stat dt { color: var(--muted); }
+
+.stat dd {
+    margin: 0;
+    font-weight: 700;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+footer {
+    background: var(--navy);
+    color: white;
+    text-align: center;
+    padding: 13px;
+    font-size: 11px;
+}
+
+/* Tablette */
+@media (max-width: 1100px) {
+    .content {
+        grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+        gap: 16px;
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .kpis {
+        padding-left: 18px;
+        padding-right: 18px;
+        gap: 12px;
+    }
+
+    #map { height: 520px; }
+}
+
+/* Téléphone */
+@media (max-width: 850px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .content {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 14px 18px;
+    }
+
+    #map { height: clamp(360px, 62vw, 490px); }
+    #chart-container { height: 300px; }
+}
+
+@media (max-width: 560px) {
+    header { padding: 17px 16px; }
+
+    header h1 {
+        font-size: clamp(17px, 5vw, 21px);
+        line-height: 1.25;
+    }
+
+    header p { font-size: 12px; line-height: 1.4; }
+
+    .kpis { padding: 14px 14px 10px; gap: 10px; }
+
+    .kpi { padding: 4px 2px; }
+
+    .kpi span {
+        font-size: 11px;
+        line-height: 1.35;
+        display: block;
+    }
+
+    .kpi h2 {
+        font-size: clamp(19px, 5.4vw, 24px);
+        margin: 6px 0 3px;
+        overflow-wrap: anywhere;
+    }
+
+    .kpi small { font-size: 10px; }
+
+    .content {
+        padding: 0 10px 14px;
+        gap: 12px;
+    }
+
+    .panel {
+        padding: 14px 12px;
+        border-radius: 10px;
+    }
+
+    .panel h3 { font-size: 15px; line-height: 1.35; }
+
+    .map-tools { align-items: stretch; gap: 10px; }
+    .tool { width: 100%; }
+
+    #indicator-select {
+        width: 100%;
+        min-width: 0;
+        font-size: 13px;
+    }
+
+    .seg { display: flex; }
+    .seg button { flex: 1; padding: 8px 6px; }
+
+    #map {
+        height: 390px;
+        min-height: 340px;
+    }
+
+    .legend-label { font-size: 10px; }
+
+    #chart-container { height: 270px; }
+
+    .selected {
+        margin-top: 16px;
+        padding: 14px 12px;
+    }
+
+    .ol-control button {
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    footer {
+        padding: 12px 10px;
+        line-height: 1.5;
+    }
+}
+
+@media (max-width: 360px) {
+    .kpis { grid-template-columns: 1fr; }
+    #map { height: 350px; }
+    #chart-container { height: 245px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>WEB GIS GRAND OUAGADOUGOU</h1>
+    <p>Plateforme de visualisation et d'analyse territoriale</p>
+</header>
+
+<section class="kpis">
+    <div class="kpi">
+        <span>Population totale</span>
+        <h2 id="total-pop">Chargement...</h2>
+        <small>Habitants</small>
+    </div>
+
+    <div class="kpi">
+        <span>Nombre de ménages</span>
+        <h2 id="total-men">Chargement...</h2>
+        <small>Ménages</small>
+    </div>
+
+    <div class="kpi">
+        <span>Population masculine</span>
+        <h2 id="total-hom">Chargement...</h2>
+        <small id="hom-count">Hommes</small>
+    </div>
+
+    <div class="kpi">
+        <span>Population féminine</span>
+        <h2 id="total-fem">Chargement...</h2>
+        <small id="fem-count">Femmes</small>
+    </div>
+</section>
+
+<main class="content">
+
+    <section class="panel">
+        <h3>Carte interactive des 7 communes</h3>
+
+        <div class="map-tools">
+            <div class="tool">
+                <label for="indicator-select">Indicateur</label>
+                <select id="indicator-select">
+                    <option value="population">Population totale</option>
+                    <option value="density">Densité de population</option>
+                    <option value="menages">Nombre de ménages</option>
+                    <option value="hommes">Population masculine</option>
+                    <option value="femmes">Population féminine</option>
+                    <option value="partHommes">Part des hommes (%)</option>
+                    <option value="partFemmes">Part des femmes (%)</option>
+                </select>
+            </div>
+
+            <div class="tool">
+                <span class="tool-label" id="basemap-label">Fond de carte</span>
+                <div class="seg" role="group" aria-labelledby="basemap-label">
+                    <button type="button" data-basemap="clean" aria-pressed="true">Épuré</button>
+                    <button type="button" data-basemap="plan" aria-pressed="false">Plan</button>
+                    <button type="button" data-basemap="satellite" aria-pressed="false">Satellite</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="map">
+            <div id="popup" class="ol-popup">
+                <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+                <div id="popup-content"></div>
+            </div>
+            <div id="map-tooltip" role="status"></div>
+        </div>
+
+        <div id="map-legend" aria-live="polite"></div>
+        <p id="map-hint">Clic : sélectionner une commune · glisser : déplacer · Ctrl + molette : zoomer · deux doigts sur mobile.</p>
+    </section>
+
+    <aside class="panel">
+        <h3 id="chart-title">Population totale par commune</h3>
+
+        <div id="chart-container">
+            <canvas id="populationChart"></canvas>
+        </div>
+
+        <div class="selected">
+            <h4 id="commune-name">Aucune commune sélectionnée</h4>
+            <p class="selected-hint" id="commune-hint">Cliquer sur une commune de la carte pour afficher ses indicateurs.</p>
+
+            <dl class="stats">
+                <div class="stat"><dt>Population</dt><dd id="commune-pop">—</dd></div>
+                <div class="stat"><dt>Part de la population totale</dt><dd id="commune-share">—</dd></div>
+                <div class="stat"><dt>Ménages</dt><dd id="commune-men">—</dd></div>
+                <div class="stat"><dt>Hommes</dt><dd id="commune-hom">—</dd></div>
+                <div class="stat"><dt>Femmes</dt><dd id="commune-fem">—</dd></div>
+                <div class="stat"><dt>Densité (hab./km²)</dt><dd id="commune-density">—</dd></div>
+            </dl>
+        </div>
+    </aside>
+
+</main>
+
+<footer>
+    WEB GIS GRAND OUAGADOUGOU | Cartographie et analyse territoriale
+</footer>
+
+<!-- SCRIPTS QGIS2WEB -->
+
+<script src="resources/qgis2web_expressions.js"></script>
+<script src="resources/proj4.js"></script>
+
+<script>
+proj4.defs(
+    'EPSG:32630',
+    '+proj=utm +zone=30 +datum=WGS84 +units=m +no_defs'
+);
+</script>
+
+<script src="./resources/functions.js"></script>
+<script src="./resources/ol.js"></script>
+<script src="./resources/ol-layerswitcher.js"></script>
+<script src="resources/photon-geocoder-autocomplete.min.js"></script>
+<script src="resources/olms.js"></script>
+
+<script src="layers/Communes_0.js"></script>
+<script src="styles/Communes_0_style.js"></script>
+<script src="./layers/layers.js"></script>
+<script src="./resources/Autolinker.min.js"></script>
+<script src="./resources/qgis2web.js"></script>
+
+<!-- TABLEAU DE BORD ET CARTOGRAPHIE -->
+
+<script>
+(function () {
+    'use strict';
+
+    const FIELDS = {
+        population: 'population_kadiogo_Population résidente - Ensemble',
+        menages: 'population_kadiogo_Nombre de ménages',
+        hommes: 'population_kadiogo_Population résidente - Homme',
+        femmes: 'population_kadiogo_Population résidente - Femme',
+        density: 'DENSITE_POP'
+    };
+
+    const INDICATORS = {
+        population: { label: 'Population totale', unit: 'habitants', decimals: 0 },
+        density: { label: 'Densité de population', unit: 'hab./km²', decimals: 2 },
+        menages: { label: 'Nombre de ménages', unit: 'ménages', decimals: 0 },
+        hommes: { label: 'Population masculine', unit: 'hommes', decimals: 0 },
+        femmes: { label: 'Population féminine', unit: 'femmes', decimals: 0 },
+        partHommes: { label: 'Part des hommes', unit: '%', decimals: 1 },
+        partFemmes: { label: 'Part des femmes', unit: '%', decimals: 1 }
+    };
+
+    /* Fonds de carte : « Épuré » = aucune tuile, fond uni. Aucune clé API requise. */
+    const BASEMAPS = {
+        clean: { alpha: 'F2', source: null },
+        plan: {
+            alpha: 'BF',
+            source: function () { return new ol.source.OSM(); }
+        },
+        satellite: {
+            alpha: 'A6',
+            source: function () {
+                return new ol.source.XYZ({
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                    attributions: 'Imagery © Esri, Maxar, Earthstar Geographics',
+                    maxZoom: 19
+                });
+            }
+        }
+    };
+
+    const PALETTE = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'];
+    const BAR_COLOR = '#2878B5';
+    const BAR_MUTED = '#a9c9e6';
+    const BAR_SELECTED = '#17365D';
+
+    const $ = id => document.getElementById(id);
+
+    function numberValue(value) {
+        if (value === null || value === undefined || value === '') return 0;
+        if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+
+        const normalized = String(value).trim().replace(/\s/g, '').replace(',', '.');
+        const parsed = Number(normalized);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function formatNumber(value, decimals = 0) {
+        return Number(value || 0).toLocaleString('fr-FR', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+        });
+    }
+
+    /* Valeur courte pour les étiquettes du graphique (2,4 M ; 285 k). */
+    function shortNumber(value, decimals) {
+        if (Math.abs(value) >= 10000) {
+            return new Intl.NumberFormat('fr-FR', {
+                notation: 'compact',
+                maximumFractionDigits: 1
+            }).format(value);
+        }
+        return formatNumber(value, decimals);
+    }
+
+    function getName(feature) {
+        const nameFields = ['adm3_name', 'adm3_name1', 'adm3_name2', 'adm3_name3', 'adm3_name_'];
+
+        for (const field of nameFields) {
+            const value = feature.get(field);
+            if (value !== null && value !== undefined && String(value).trim()) {
+                return String(value).trim();
+            }
+        }
+        return 'Commune sans nom';
+    }
+
+    function readCommune(feature) {
+        const population = numberValue(feature.get(FIELDS.population));
+        const hommes = numberValue(feature.get(FIELDS.hommes));
+        const femmes = numberValue(feature.get(FIELDS.femmes));
+
+        return {
+            name: getName(feature),
+            population,
+            menages: numberValue(feature.get(FIELDS.menages)),
+            hommes,
+            femmes,
+            density: numberValue(feature.get(FIELDS.density)),
+            partHommes: population ? hommes / population * 100 : 0,
+            partFemmes: population ? femmes / population * 100 : 0
+        };
+    }
+
+    function showCommune(data, share) {
+        $('commune-name').textContent = data.name;
+        $('commune-hint').style.display = 'none';
+        $('commune-pop').textContent = formatNumber(data.population);
+        $('commune-share').textContent = formatNumber(share, 1) + ' %';
+        $('commune-men').textContent = formatNumber(data.menages);
+        $('commune-hom').textContent = formatNumber(data.hommes);
+        $('commune-fem').textContent = formatNumber(data.femmes);
+        $('commune-density').textContent = formatNumber(data.density, 2);
+    }
+
+    function getIndicatorValue(data, key) {
+        return Number(data[key] || 0);
+    }
+
+    /* Couche de fond unique : invisible en mode « Épuré ». */
+    function addBasemap(map) {
+        const baseLayer = new ol.layer.Tile({
+            source: new ol.source.OSM(),
+            visible: false,
+            zIndex: 0
+        });
+        baseLayer.set('name', 'Fond de carte');
+        map.getLayers().insertAt(0, baseLayer);
+        return baseLayer;
+    }
+
+    /* Navigation : glisser à la souris, Ctrl + molette, pincement à deux doigts.
+       Le défilement de la page n'est plus capturé par la carte. */
+    function configureInteractions(map) {
+        const toRemove = [];
+        map.getInteractions().forEach(function (interaction) {
+            if (
+                interaction instanceof ol.interaction.DragPan ||
+                interaction instanceof ol.interaction.MouseWheelZoom ||
+                interaction instanceof ol.interaction.DoubleClickZoom
+            ) {
+                toRemove.push(interaction);
+            }
+        });
+        toRemove.forEach(function (interaction) { map.removeInteraction(interaction); });
+
+        const dragPan = new ol.interaction.DragPan({
+            condition: function (event) {
+                const type = event.originalEvent && event.originalEvent.pointerType;
+                if (type === 'touch') {
+                    return dragPan.targetPointers.length >= 2;
+                }
+                return ol.events.condition.primaryAction(event);
+            }
+        });
+
+        map.addInteraction(dragPan);
+        map.addInteraction(new ol.interaction.MouseWheelZoom({
+            condition: ol.events.condition.platformModifierKeyOnly
+        }));
+
+        /* Survol hérité de QGIS2Web : popup flottant avec recadrage automatique (autoPan)
+           et surbrillance, cause du saut de carte au survol. On désactive les drapeaux,
+           on neutralise les gestionnaires et on retire toutes les surcouches. */
+        try { if (typeof doHover !== 'undefined') doHover = false; } catch (e) {}
+        try { if (typeof doHighlight !== 'undefined') doHighlight = false; } catch (e) {}
+        ['onPointerMove', 'onSingleClick'].forEach(function (name) {
+            try {
+                if (typeof window[name] === 'function') window[name] = function () {};
+            } catch (e) {}
+        });
+        try { map.getOverlays().clear(); } catch (e) {}
+
+        /* Diagnostic : ouvrir la page avec ?debug pour tracer toute modification de la vue. */
+        if (window.location.search.indexOf('debug') !== -1) {
+            map.getView().on(['change:center', 'change:resolution'], function () {
+                console.trace('[WEB GIS] Vue modifiée');
+            });
+        }
+    }
+
+    function initializeDashboard() {
+        if (typeof map === 'undefined' || typeof lyr_Communes_0 === 'undefined' || !lyr_Communes_0.getSource()) {
+            $('total-pop').textContent = 'Carte indisponible';
+            console.error('[WEB GIS] Carte ou couche Communes introuvable.');
+            return;
+        }
+
+        const source = lyr_Communes_0.getSource();
+        const features = source.getFeatures();
+
+        if (!features.length) {
+            $('total-pop').textContent = 'Données absentes';
+            console.error('[WEB GIS] La couche Communes ne contient aucune entité.');
+            return;
+        }
+
+        const baseLayer = addBasemap(map);
+        configureInteractions(map);
+
+        const communeData = features.map(feature => ({ feature, data: readCommune(feature) }));
+
+        const totals = communeData.reduce((acc, item) => {
+            const d = item.data;
+            acc.population += d.population;
+            acc.menages += d.menages;
+            acc.hommes += d.hommes;
+            acc.femmes += d.femmes;
+            return acc;
+        }, { population: 0, menages: 0, hommes: 0, femmes: 0 });
+
+        $('total-pop').textContent = formatNumber(totals.population);
+        $('total-men').textContent = formatNumber(totals.menages);
+        $('total-hom').textContent = (totals.population ? totals.hommes / totals.population * 100 : 0)
+            .toFixed(1).replace('.', ',') + ' %';
+        $('total-fem').textContent = (totals.population ? totals.femmes / totals.population * 100 : 0)
+            .toFixed(1).replace('.', ',') + ' %';
+        $('hom-count').textContent = formatNumber(totals.hommes) + ' hommes';
+        $('fem-count').textContent = formatNumber(totals.femmes) + ' femmes';
+
+        /* État courant */
+        let currentKey = $('indicator-select').value || 'population';
+        let fillAlpha = BASEMAPS.clean.alpha;
+        let selectedName = null;
+
+        /* Couche de sélection : contour marine de la commune cliquée, sans recentrage. */
+        const selectedSource = new ol.source.Vector();
+        const selectedLayer = new ol.layer.Vector({
+            source: selectedSource,
+            zIndex: 9999,
+            style: new ol.style.Style({
+                fill: new ol.style.Fill({ color: 'rgba(255, 255, 255, 0.10)' }),
+                stroke: new ol.style.Stroke({ color: '#0f2a4a', width: 3 })
+            })
+        });
+        map.addLayer(selectedLayer);
+
+        function getClassBreaks(values) {
+            const sorted = values.slice().sort((a, b) => a - b);
+            if (!sorted.length) return [0, 0, 0, 0];
+            return [0.2, 0.4, 0.6, 0.8].map(q =>
+                sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]
+            );
+        }
+
+        function classIndex(value, breaks) {
+            let index = 0;
+            while (index < breaks.length && value > breaks[index]) index++;
+            return Math.min(index, 4);
+        }
+
+        function renderLegend(breaks, values, key) {
+            const meta = INDICATORS[key];
+            const minimum = Math.min(...values);
+            const maximum = Math.max(...values);
+            const steps = [];
+
+            for (let i = 0; i < 5; i++) {
+                const low = i === 0 ? minimum : breaks[i - 1];
+                const high = i === 4 ? maximum : breaks[i];
+                steps.push(
+                    `<div class="legend-step">
+                        <span class="legend-swatch" style="background:${PALETTE[i]}"></span>
+                        <span class="legend-label">${formatNumber(low, meta.decimals)} – ${formatNumber(high, meta.decimals)}</span>
+                    </div>`
+                );
+            }
+
+            $('map-legend').innerHTML =
+                `<div class="legend-title">${meta.label} (${meta.unit})</div>` +
+                `<div class="legend-scale">${steps.join('')}</div>`;
+        }
+
+        const chartCtx = $('populationChart').getContext('2d');
+        let chart = null;
+        let resizeFrame = null;
+
+        window.addEventListener('resize', function () {
+            if (resizeFrame) cancelAnimationFrame(resizeFrame);
+            resizeFrame = requestAnimationFrame(function () {
+                map.updateSize();
+                if (chart) chart.resize();
+            });
+        });
+
+        /* Graphique trié par valeur décroissante, valeurs affichées au bout des barres,
+           commune sélectionnée mise en évidence. */
+        function updateChart(key) {
+            const meta = INDICATORS[key];
+            $('chart-title').textContent = meta.label + ' par commune';
+
+            if (typeof Chart === 'undefined') {
+                console.error('[WEB GIS] Chart.js non chargé : graphique indisponible.');
+                return;
+            }
+
+            const rows = communeData
+                .map(item => ({ name: item.data.name, value: getIndicatorValue(item.data, key) }))
+                .sort((a, b) => b.value - a.value);
+
+            const colors = rows.map(row => {
+                if (!selectedName) return BAR_COLOR;
+                return row.name === selectedName ? BAR_SELECTED : BAR_MUTED;
+            });
+
+            const valueLabels = {
+                id: 'valueLabels',
+                afterDatasetsDraw: function (instance) {
+                    const ctx = instance.ctx;
+                    const bars = instance.getDatasetMeta(0).data;
+                    ctx.save();
+                    ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
+                    ctx.fillStyle = '#334155';
+                    ctx.textBaseline = 'middle';
+                    bars.forEach(function (bar, index) {
+                        ctx.fillText(shortNumber(rows[index].value, meta.decimals), bar.x + 6, bar.y);
+                    });
+                    ctx.restore();
+                }
+            };
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(chartCtx, {
+                type: 'bar',
+                data: {
+                    labels: rows.map(row => row.name),
+                    datasets: [{
+                        label: meta.label,
+                        data: rows.map(row => row.value),
+                        backgroundColor: colors,
+                        borderRadius: 4,
+                        barPercentage: 0.72
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    animation: { duration: 250 },
+                    layout: { padding: { right: 6 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: c => formatNumber(c.raw, meta.decimals) + ' ' + meta.unit
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: false,
+                            beginAtZero: true,
+                            grace: '20%'
+                        },
+                        y: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { color: '#334155', font: { size: 12 } }
+                        }
+                    }
+                },
+                plugins: [valueLabels]
+            });
+        }
+
+        /* Carte thématique : remplissage par classe + nom de la commune en étiquette. */
+        function updateThematicMap(key) {
+            currentKey = key;
+            const values = communeData.map(item => getIndicatorValue(item.data, key));
+            const breaks = getClassBreaks(values);
+
+            lyr_Communes_0.setStyle(function (feature) {
+                const data = readCommune(feature);
+                const value = getIndicatorValue(data, key);
+                const index = classIndex(value, breaks);
+
+                return new ol.style.Style({
+                    fill: new ol.style.Fill({ color: PALETTE[index] + fillAlpha }),
+                    stroke: new ol.style.Stroke({ color: '#4b5563', width: 1.2 }),
+                    text: new ol.style.Text({
+                        text: data.name,
+                        font: '600 11px "Segoe UI", Arial, sans-serif',
+                        fill: new ol.style.Fill({ color: '#0f2a4a' }),
+                        stroke: new ol.style.Stroke({ color: 'rgba(255,255,255,0.92)', width: 3 }),
+                        overflow: true
+                    })
+                });
+            });
+
+            renderLegend(breaks, values, key);
+            updateChart(key);
+        }
+
+        function setBasemap(name) {
+            const config = BASEMAPS[name];
+            if (!config) return;
+
+            if (config.source) {
+                baseLayer.setSource(config.source());
+                baseLayer.setVisible(true);
+            } else {
+                baseLayer.setVisible(false);
+            }
+
+            fillAlpha = config.alpha;
+
+            document.querySelectorAll('[data-basemap]').forEach(function (button) {
+                button.setAttribute('aria-pressed', String(button.dataset.basemap === name));
+            });
+
+            updateThematicMap(currentKey);
+        }
+
+        $('indicator-select').addEventListener('change', function (event) {
+            updateThematicMap(event.target.value);
+        });
+
+        document.querySelectorAll('[data-basemap]').forEach(function (button) {
+            button.addEventListener('click', function () { setBasemap(button.dataset.basemap); });
+        });
+
+        /* Infobulle de survol : n'agit jamais sur la vue (pas de recadrage, pas de zoom). */
+        const tooltip = $('map-tooltip');
+
+        function hideTooltip() {
+            tooltip.style.display = 'none';
+            map.getViewport().style.cursor = '';
+        }
+
+        function featureAt(pixel, tolerance) {
+            return map.forEachFeatureAtPixel(
+                pixel,
+                function (candidate, layer) {
+                    return layer === lyr_Communes_0 ? candidate : undefined;
+                },
+                {
+                    layerFilter: layer => layer === lyr_Communes_0,
+                    hitTolerance: tolerance
+                }
+            );
+        }
+
+        map.on('pointermove', function (event) {
+            if (event.dragging) {
+                hideTooltip();
+                return;
+            }
+
+            const feature = featureAt(event.pixel, 4);
+            if (!feature) {
+                hideTooltip();
+                return;
+            }
+
+            const data = readCommune(feature);
+            const meta = INDICATORS[currentKey];
+            const value = getIndicatorValue(data, currentKey);
+
+            tooltip.textContent = '';
+            const title = document.createElement('strong');
+            title.textContent = data.name;
+            tooltip.appendChild(title);
+            tooltip.appendChild(document.createElement('br'));
+            tooltip.appendChild(document.createTextNode(
+                meta.label + ' : ' + formatNumber(value, meta.decimals) + ' ' + meta.unit
+            ));
+
+            tooltip.style.display = 'block';
+            const mapWidth = map.getViewport().clientWidth;
+            const left = Math.min(event.pixel[0] + 14, mapWidth - tooltip.offsetWidth - 8);
+            tooltip.style.left = Math.max(8, left) + 'px';
+            tooltip.style.top = Math.max(8, event.pixel[1] + 14) + 'px';
+            map.getViewport().style.cursor = 'pointer';
+        });
+
+        map.getViewport().addEventListener('mouseleave', hideTooltip);
+
+        /* Clic sur une commune : fiche + graphique mis à jour, sans recentrage. */
+        map.on('singleclick', function (event) {
+            const feature = featureAt(event.pixel, 8);
+            if (!feature) return;
+
+            const data = readCommune(feature);
+            const share = totals.population ? data.population / totals.population * 100 : 0;
+
+            selectedName = data.name;
+            showCommune(data, share);
+            selectedSource.clear(true);
+            selectedSource.addFeature(feature.clone());
+            updateChart(currentKey);
+        });
+
+        setBasemap('clean');
+        map.updateSize();
+
+        console.info('[WEB GIS] Tableau de bord initialisé :', features.length, 'communes,',
+            'population agrégée', totals.population);
+    }
+
+    if (document.readyState === 'complete') {
+        initializeDashboard();
+    } else {
+        window.addEventListener('load', initializeDashboard, { once: true });
+    }
+})();
+</script>
+
+</body>
+</html>
