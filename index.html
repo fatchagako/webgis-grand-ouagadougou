@@ -1,0 +1,966 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web GIS Grand Ouagadougou</title>
+
+<link rel="stylesheet" href="./resources/ol.css">
+<link rel="stylesheet" href="resources/fontawesome-all.min.css">
+<link rel="stylesheet" href="resources/photon-geocoder-autocomplete.min.css">
+<link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+<link rel="stylesheet" href="./resources/qgis2web.css">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #263445;
+}
+
+header {
+    background: #17365D;
+    color: white;
+    padding: 20px 28px;
+}
+
+header h1 { margin: 0; font-size: 23px; }
+
+header p {
+    margin: 7px 0 0;
+    color: #dce6f1;
+    font-size: 13px;
+}
+
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    padding: 18px 24px;
+}
+
+.kpi {
+    background: white;
+    border-radius: 9px;
+    padding: 18px;
+    border-left: 4px solid #2878B5;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+
+.kpi span { font-size: 13px; color: #64748b; }
+
+.kpi h2 {
+    color: #17365D;
+    font-size: 25px;
+    margin: 10px 0 4px;
+}
+
+.kpi small { color: #64748b; }
+
+.content {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    gap: 18px;
+    padding: 0 24px 22px;
+}
+
+.panel {
+    background: white;
+    border-radius: 9px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    min-width: 0;
+}
+
+.panel h3 {
+    color: #17365D;
+    margin: 0 0 15px;
+    font-size: 16px;
+}
+
+.map-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+
+.map-tools label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+}
+
+#indicator-select {
+    min-width: 230px;
+    max-width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #263445;
+    font-size: 13px;
+}
+
+#map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    margin: 10px 0 0;
+    font-size: 11px;
+    color: #475569;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.legend-swatch {
+    width: 15px;
+    height: 11px;
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: 2px;
+}
+
+#map {
+    width: 100%;
+    height: 590px;
+    position: relative;
+    background: #e8edf2;
+}
+
+/* Masquer le popup standard QGIS2Web */
+#popup {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.ol-control > * {
+    background-color: #f8f8f8 !important;
+    color: #444 !important;
+}
+
+.ol-control {
+    background-color: rgba(255,255,255,.4) !important;
+}
+
+#chart-container {
+    height: 310px;
+    position: relative;
+}
+
+.selected {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 8px;
+    background: #f1f5f9;
+}
+
+.selected h4 {
+    margin: 0 0 12px;
+    color: #17365D;
+}
+
+.selected p {
+    margin: 8px 0;
+    font-size: 13px;
+}
+
+.selected strong { color: #17365D; }
+
+footer {
+    background: #17365D;
+    color: white;
+    text-align: center;
+    padding: 13px;
+    font-size: 11px;
+}
+
+/* Tablette */
+@media (max-width: 1100px) {
+    .content {
+        grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+        gap: 14px;
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .kpis {
+        padding-left: 16px;
+        padding-right: 16px;
+        gap: 12px;
+    }
+
+    #map { height: 520px; }
+}
+
+/* Téléphone */
+@media (max-width: 850px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .content {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 14px 18px;
+    }
+
+    #map { height: clamp(360px, 62vw, 490px); }
+    #chart-container { height: 300px; }
+}
+
+@media (max-width: 560px) {
+    header { padding: 17px 16px; }
+
+    header h1 {
+        font-size: clamp(17px, 5vw, 21px);
+        line-height: 1.25;
+    }
+
+    header p { font-size: 12px; line-height: 1.4; }
+
+    .kpis { padding: 12px; gap: 9px; }
+
+    .kpi {
+        padding: 13px 12px;
+        border-radius: 8px;
+    }
+
+    .kpi span {
+        font-size: 11px;
+        line-height: 1.35;
+        display: block;
+    }
+
+    .kpi h2 {
+        font-size: clamp(17px, 4.8vw, 21px);
+        margin: 8px 0 4px;
+        overflow-wrap: anywhere;
+    }
+
+    .kpi small { font-size: 10px; }
+
+    .content {
+        padding: 0 10px 14px;
+        gap: 12px;
+    }
+
+    .panel {
+        padding: 14px 12px;
+        border-radius: 8px;
+    }
+
+    .panel h3 { font-size: 15px; line-height: 1.35; }
+
+    .map-tools { align-items: stretch; gap: 7px; }
+
+    .map-tools label {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    #indicator-select {
+        width: 100%;
+        min-width: 0;
+        font-size: 13px;
+    }
+
+    #map {
+        height: 390px;
+        min-height: 340px;
+    }
+
+    #map-legend {
+        gap: 7px 10px;
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .legend-swatch { flex: 0 0 15px; }
+
+    #chart-container { height: 270px; }
+
+    .selected {
+        margin-top: 14px;
+        padding: 13px 12px;
+    }
+
+    .selected h4 { font-size: 14px; }
+
+    .selected p {
+        font-size: 12px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .ol-control button {
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    footer {
+        padding: 12px 10px;
+        line-height: 1.5;
+    }
+}
+
+@media (max-width: 360px) {
+    .kpis { grid-template-columns: 1fr; }
+    .kpi { padding: 12px 14px; }
+    #map { height: 350px; }
+    #chart-container { height: 245px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>WEB GIS GRAND OUAGADOUGOU</h1>
+    <p>Plateforme de visualisation et d'analyse territoriale</p>
+</header>
+
+<section class="kpis">
+    <div class="kpi">
+        <span>Population totale</span>
+        <h2 id="total-pop">Chargement...</h2>
+        <small>Habitants</small>
+    </div>
+
+    <div class="kpi">
+        <span>Nombre de ménages</span>
+        <h2 id="total-men">Chargement...</h2>
+        <small>Ménages</small>
+    </div>
+
+    <div class="kpi">
+        <span>Population masculine</span>
+        <h2 id="total-hom">Chargement...</h2>
+        <small id="hom-count">Hommes</small>
+    </div>
+
+    <div class="kpi">
+        <span>Population féminine</span>
+        <h2 id="total-fem">Chargement...</h2>
+        <small id="fem-count">Femmes</small>
+    </div>
+</section>
+
+<main class="content">
+
+    <section class="panel">
+        <h3>Carte interactive des 7 communes</h3>
+
+        <div class="map-tools">
+            <label for="indicator-select">Indicateur cartographique :</label>
+
+            <select id="indicator-select">
+                <option value="population">Population totale</option>
+                <option value="density">Densité de population</option>
+                <option value="menages">Nombre de ménages</option>
+                <option value="hommes">Population masculine</option>
+                <option value="femmes">Population féminine</option>
+                <option value="partHommes">Part des hommes (%)</option>
+                <option value="partFemmes">Part des femmes (%)</option>
+            </select>
+        </div>
+
+        <div id="map">
+            <div id="popup" class="ol-popup">
+                <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+                <div id="popup-content"></div>
+            </div>
+        </div>
+
+        <div id="map-legend" aria-live="polite"></div>
+    </section>
+
+    <aside class="panel">
+        <h3 id="chart-title">Population totale par commune</h3>
+
+        <div id="chart-container">
+            <canvas id="populationChart"></canvas>
+        </div>
+
+        <div class="selected">
+            <h4>Commune sélectionnée</h4>
+            <p id="commune-name">Clique sur une commune de la carte.</p>
+            <p id="commune-pop">Population : —</p>
+            <p id="commune-men">Ménages : —</p>
+            <p id="commune-hom">Hommes : —</p>
+            <p id="commune-fem">Femmes : —</p>
+            <p id="commune-density">Densité : —</p>
+        </div>
+    </aside>
+
+</main>
+
+<footer>
+    WEB GIS GRAND OUAGADOUGOU | Cartographie et analyse territoriale
+</footer>
+
+<!-- SCRIPTS QGIS2WEB -->
+
+<script src="resources/qgis2web_expressions.js"></script>
+<script src="resources/proj4.js"></script>
+
+<script>
+proj4.defs(
+    'EPSG:32630',
+    '+proj=utm +zone=30 +datum=WGS84 +units=m +no_defs'
+);
+</script>
+
+<script src="./resources/functions.js"></script>
+<script src="./resources/ol.js"></script>
+<script src="./resources/ol-layerswitcher.js"></script>
+<script src="resources/photon-geocoder-autocomplete.min.js"></script>
+<script src="resources/olms.js"></script>
+
+<script src="layers/Communes_0.js"></script>
+<script src="styles/Communes_0_style.js"></script>
+<script src="./layers/layers.js"></script>
+<script src="./resources/Autolinker.min.js"></script>
+<script src="./resources/qgis2web.js"></script>
+
+<!-- TABLEAU DE BORD ET CARTOGRAPHIE -->
+
+<script>
+(function () {
+    'use strict';
+
+    const FIELDS = {
+        population: 'population_kadiogo_Population résidente - Ensemble',
+        menages: 'population_kadiogo_Nombre de ménages',
+        hommes: 'population_kadiogo_Population résidente - Homme',
+        femmes: 'population_kadiogo_Population résidente - Femme',
+        density: 'DENSITE_POP'
+    };
+
+    const INDICATORS = {
+        population: {
+            label: 'Population totale',
+            unit: 'habitants',
+            decimals: 0
+        },
+        density: {
+            label: 'Densité de population',
+            unit: 'hab./km²',
+            decimals: 2
+        },
+        menages: {
+            label: 'Nombre de ménages',
+            unit: 'ménages',
+            decimals: 0
+        },
+        hommes: {
+            label: 'Population masculine',
+            unit: 'hommes',
+            decimals: 0
+        },
+        femmes: {
+            label: 'Population féminine',
+            unit: 'femmes',
+            decimals: 0
+        },
+        partHommes: {
+            label: 'Part des hommes',
+            unit: '%',
+            decimals: 1
+        },
+        partFemmes: {
+            label: 'Part des femmes',
+            unit: '%',
+            decimals: 1
+        }
+    };
+
+    const PALETTE = [
+        '#eff6ff',
+        '#bfdbfe',
+        '#60a5fa',
+        '#2563eb',
+        '#1e3a8a'
+    ];
+
+    const $ = id => document.getElementById(id);
+
+    function numberValue(value) {
+        if (value === null || value === undefined || value === '') {
+            return 0;
+        }
+
+        if (typeof value === 'number') {
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        const normalized = String(value)
+            .trim()
+            .replace(/\s/g, '')
+            .replace(',', '.');
+
+        const parsed = Number(normalized);
+
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function formatNumber(value, decimals = 0) {
+        return Number(value || 0).toLocaleString('fr-FR', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+        });
+    }
+
+    function getName(feature) {
+        const nameFields = [
+            'adm3_name',
+            'adm3_name1',
+            'adm3_name2',
+            'adm3_name3',
+            'adm3_name_'
+        ];
+
+        for (const field of nameFields) {
+            const value = feature.get(field);
+
+            if (
+                value !== null &&
+                value !== undefined &&
+                String(value).trim()
+            ) {
+                return String(value).trim();
+            }
+        }
+
+        return 'Commune sans nom';
+    }
+
+    function readCommune(feature) {
+        const population = numberValue(feature.get(FIELDS.population));
+        const hommes = numberValue(feature.get(FIELDS.hommes));
+        const femmes = numberValue(feature.get(FIELDS.femmes));
+
+        return {
+            name: getName(feature),
+            population: population,
+            menages: numberValue(feature.get(FIELDS.menages)),
+            hommes: hommes,
+            femmes: femmes,
+            density: numberValue(feature.get(FIELDS.density)),
+            partHommes: population ? hommes / population * 100 : 0,
+            partFemmes: population ? femmes / population * 100 : 0
+        };
+    }
+
+    function showCommune(data) {
+        $('commune-name').textContent = data.name;
+        $('commune-pop').textContent =
+            'Population : ' + formatNumber(data.population);
+        $('commune-men').textContent =
+            'Ménages : ' + formatNumber(data.menages);
+        $('commune-hom').textContent =
+            'Hommes : ' + formatNumber(data.hommes);
+        $('commune-fem').textContent =
+            'Femmes : ' + formatNumber(data.femmes);
+        $('commune-density').textContent =
+            'Densité : ' + formatNumber(data.density, 2) +
+            ' habitants/km²';
+    }
+
+    function getIndicatorValue(data, key) {
+        return Number(data[key] || 0);
+    }
+
+    function initializeDashboard() {
+
+        if (
+            typeof map === 'undefined' ||
+            typeof lyr_Communes_0 === 'undefined' ||
+            !lyr_Communes_0.getSource()
+        ) {
+            $('total-pop').textContent = 'Carte indisponible';
+            console.error(
+                '[WEB GIS] Carte ou couche Communes introuvable.'
+            );
+            return;
+        }
+
+        const source = lyr_Communes_0.getSource();
+        const features = source.getFeatures();
+
+        if (!features.length) {
+            $('total-pop').textContent = 'Données absentes';
+            console.error(
+                '[WEB GIS] La couche Communes ne contient aucune entité.'
+            );
+            return;
+        }
+
+        /* =========================================
+           FOND CARTOGRAPHIQUE CARTO POSITRON
+        ========================================= */
+
+        const CARTO_API_KEY = 'cb1_5nj3_1_ba2bc2ba7a8922187568ff46';
+
+        const cartoLayer = new ol.layer.Tile({
+            source: new ol.source.XYZ({
+                url:
+                    'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' +
+                    encodeURIComponent(CARTO_API_KEY),
+
+                attributions:
+                    '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, ' +
+                    '© <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a>',
+
+                maxZoom: 20
+            }),
+
+            visible: true,
+            zIndex: 0
+        });
+
+        cartoLayer.set('name', 'Fond CARTO Positron');
+
+        // Le fond cartographique est placé sous les communes.
+        map.getLayers().insertAt(0, cartoLayer);
+
+        console.info('[WEB GIS] Fond CARTO Positron ajouté.');
+
+        /* =========================================
+           DONNÉES DES COMMUNES
+        ========================================= */
+
+        const communeData = features.map(feature => ({
+            feature: feature,
+            data: readCommune(feature)
+        }));
+
+        const totals = communeData.reduce((acc, item) => {
+            const d = item.data;
+
+            acc.population += d.population;
+            acc.menages += d.menages;
+            acc.hommes += d.hommes;
+            acc.femmes += d.femmes;
+
+            return acc;
+        }, {
+            population: 0,
+            menages: 0,
+            hommes: 0,
+            femmes: 0
+        });
+
+        $('total-pop').textContent = formatNumber(totals.population);
+        $('total-men').textContent = formatNumber(totals.menages);
+
+        $('total-hom').textContent =
+            (totals.population
+                ? totals.hommes / totals.population * 100
+                : 0
+            ).toFixed(1).replace('.', ',') + ' %';
+
+        $('total-fem').textContent =
+            (totals.population
+                ? totals.femmes / totals.population * 100
+                : 0
+            ).toFixed(1).replace('.', ',') + ' %';
+
+        $('hom-count').textContent =
+            formatNumber(totals.hommes) + ' hommes';
+
+        $('fem-count').textContent =
+            formatNumber(totals.femmes) + ' femmes';
+
+        /* =========================================
+           INTERACTIONS QGIS2WEB
+        ========================================= */
+
+        if (typeof doHover !== 'undefined') doHover = false;
+        if (typeof doHighlight !== 'undefined') doHighlight = false;
+
+        /* =========================================
+           COUCHE DE SÉLECTION
+        ========================================= */
+
+        const selectedSource = new ol.source.Vector();
+
+        const selectedLayer = new ol.layer.Vector({
+            source: selectedSource,
+            zIndex: 9999,
+
+            style: new ol.style.Style({
+                fill: new ol.style.Fill({
+                    color: 'rgba(255, 214, 0, 0.30)'
+                }),
+
+                stroke: new ol.style.Stroke({
+                    color: '#e69a00',
+                    width: 3
+                })
+            })
+        });
+
+        map.addLayer(selectedLayer);
+
+        /* =========================================
+           CLASSIFICATION CARTOGRAPHIQUE
+        ========================================= */
+
+        function getClassBreaks(values) {
+            const sorted = values.slice().sort((a, b) => a - b);
+
+            if (!sorted.length) return [0, 0, 0, 0];
+
+            return [0.2, 0.4, 0.6, 0.8].map(q =>
+                sorted[
+                    Math.min(
+                        sorted.length - 1,
+                        Math.floor(q * sorted.length)
+                    )
+                ]
+            );
+        }
+
+        function classIndex(value, breaks) {
+            let index = 0;
+
+            while (
+                index < breaks.length &&
+                value > breaks[index]
+            ) {
+                index++;
+            }
+
+            return Math.min(index, 4);
+        }
+
+        function renderLegend(breaks, values, decimals, unit) {
+            const ranges = [];
+
+            const minimum = Math.min(...values);
+            const maximum = Math.max(...values);
+
+            for (let i = 0; i < 5; i++) {
+                const low = i === 0 ? minimum : breaks[i - 1];
+                const high = i === 4 ? maximum : breaks[i];
+
+                ranges.push(
+                    `<span class="legend-item">
+                        <span class="legend-swatch"
+                            style="background:${PALETTE[i]}">
+                        </span>
+                        ${formatNumber(low, decimals)} – ${formatNumber(high, decimals)} ${unit}
+                    </span>`
+                );
+            }
+
+            $('map-legend').innerHTML =
+                '<strong>Légende :</strong> ' + ranges.join('');
+        }
+
+        /* =========================================
+           GRAPHIQUE
+        ========================================= */
+
+        const chartCtx = $('populationChart').getContext('2d');
+        let chart = null;
+        let resizeFrame = null;
+
+        window.addEventListener('resize', function () {
+            if (resizeFrame) {
+                cancelAnimationFrame(resizeFrame);
+            }
+
+            resizeFrame = requestAnimationFrame(function () {
+                map.updateSize();
+
+                if (chart) chart.resize();
+            });
+        });
+
+        function updateChart(key) {
+            const meta = INDICATORS[key];
+
+            const labels = communeData.map(item => item.data.name);
+
+            const values = communeData.map(item =>
+                getIndicatorValue(item.data, key)
+            );
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(chartCtx, {
+                type: 'bar',
+
+                data: {
+                    labels: labels,
+
+                    datasets: [{
+                        label: meta.label,
+                        data: values,
+                        backgroundColor: '#2878B5',
+                        borderRadius: 5
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+
+                    plugins: {
+                        legend: { display: false },
+
+                        tooltip: {
+                            callbacks: {
+                                label: c =>
+                                    formatNumber(c.raw, meta.decimals) +
+                                    ' ' + meta.unit
+                            }
+                        }
+                    },
+
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+
+                            ticks: {
+                                callback: value =>
+                                    Number(value).toLocaleString('fr-FR')
+                            }
+                        }
+                    }
+                }
+            });
+
+            $('chart-title').textContent =
+                meta.label + ' par commune';
+        }
+
+        /* =========================================
+           CARTE THÉMATIQUE
+        ========================================= */
+
+        function updateThematicMap(key) {
+            const values = communeData.map(item =>
+                getIndicatorValue(item.data, key)
+            );
+
+            const breaks = getClassBreaks(values);
+            const decimals = INDICATORS[key].decimals;
+            const unit = INDICATORS[key].unit;
+
+            lyr_Communes_0.setStyle(function (feature) {
+                const data = readCommune(feature);
+                const value = getIndicatorValue(data, key);
+                const index = classIndex(value, breaks);
+
+                return new ol.style.Style({
+                    fill: new ol.style.Fill({
+                        // Transparence pour laisser apparaître le fond.
+                        color: PALETTE[index] + '99'
+                    }),
+
+                    stroke: new ol.style.Stroke({
+                        color: '#4b5563',
+                        width: 1.2
+                    })
+                });
+            });
+
+            renderLegend(breaks, values, decimals, unit);
+            updateChart(key);
+
+            console.info(
+                '[WEB GIS] Indicateur thématique actif :',
+                INDICATORS[key].label
+            );
+        }
+
+        /* =========================================
+           CHANGEMENT D'INDICATEUR
+        ========================================= */
+
+        $('indicator-select').addEventListener(
+            'change',
+            function (event) {
+                updateThematicMap(event.target.value);
+            }
+        );
+
+        /* =========================================
+           SÉLECTION D'UNE COMMUNE
+        ========================================= */
+
+        map.on('singleclick', function (event) {
+            const feature = map.forEachFeatureAtPixel(
+                event.pixel,
+
+                function (candidate, layer) {
+                    return layer === lyr_Communes_0
+                        ? candidate
+                        : undefined;
+                },
+
+                {
+                    layerFilter: layer =>
+                        layer === lyr_Communes_0,
+                    hitTolerance: 8
+                }
+            );
+
+            if (!feature) return;
+
+            showCommune(readCommune(feature));
+
+            selectedSource.clear(true);
+            selectedSource.addFeature(feature);
+
+            console.info(
+                '[WEB GIS] Commune sélectionnée :',
+                getName(feature)
+            );
+        });
+
+        /* =========================================
+           INITIALISATION FINALE
+        ========================================= */
+
+        updateThematicMap(
+            $('indicator-select').value || 'population'
+        );
+
+        map.updateSize();
+
+        console.info('[WEB GIS] Tableau de bord initialisé.');
+        console.info('[WEB GIS] Communes chargées :', features.length);
+        console.info('[WEB GIS] Population agrégée :', totals.population);
+        console.info('[WEB GIS] Fond CARTO Positron actif.');
+        console.info('[WEB GIS] Cartographie thématique activée.');
+    }
+
+    if (document.readyState === 'complete') {
+        initializeDashboard();
+    } else {
+        window.addEventListener(
+            'load',
+            initializeDashboard,
+            { once: true }
+        );
+    }
+
+})();
+</script>
+
+</body>
+</html>

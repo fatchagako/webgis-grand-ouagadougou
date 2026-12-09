@@ -1,0 +1,28 @@
+ol.proj.proj4.register(proj4);
+//ol.proj.get("EPSG:32630").setExtent([601087.444624, 1326162.096352, 734930.898208, 1402816.793345]);
+var wms_layers = [];
+
+var format_Communes_0 = new ol.format.GeoJSON();
+var features_Communes_0 = format_Communes_0.readFeatures(json_Communes_0, 
+            {dataProjection: 'EPSG:4326', featureProjection: 'EPSG:32630'});
+var jsonSource_Communes_0 = new ol.source.Vector({
+    attributions: ' ',
+});
+jsonSource_Communes_0.addFeatures(features_Communes_0);
+var lyr_Communes_0 = new ol.layer.Vector({
+                declutter: false,
+                source:jsonSource_Communes_0, 
+                style: style_Communes_0,
+                popuplayertitle: 'Communes',
+                interactive: true,
+                title: '<img src="styles/legend/Communes_0.png" /> Communes'
+            });
+
+lyr_Communes_0.setVisible(true);
+var layersList = [lyr_Communes_0];
+lyr_Communes_0.set('fieldAliases', {'fid': 'fid', 'adm3_name': 'adm3_name', 'adm3_name1': 'adm3_name1', 'adm3_name2': 'adm3_name2', 'adm3_name3': 'adm3_name3', 'adm3_pcode': 'adm3_pcode', 'adm2_name': 'adm2_name', 'adm2_name1': 'adm2_name1', 'adm2_name2': 'adm2_name2', 'adm2_name3': 'adm2_name3', 'adm2_pcode': 'adm2_pcode', 'adm1_name': 'adm1_name', 'adm1_name1': 'adm1_name1', 'adm1_name2': 'adm1_name2', 'adm1_name3': 'adm1_name3', 'adm1_pcode': 'adm1_pcode', 'adm0_name': 'adm0_name', 'adm0_name1': 'adm0_name1', 'adm0_name2': 'adm0_name2', 'adm0_name3': 'adm0_name3', 'adm0_pcode': 'adm0_pcode', 'valid_on': 'valid_on', 'valid_to': 'valid_to', 'area_sqkm': 'area_sqkm', 'version': 'version', 'lang': 'lang', 'lang1': 'lang1', 'lang2': 'lang2', 'lang3': 'lang3', 'adm3_ref_n': 'adm3_ref_n', 'center_lat': 'center_lat', 'center_lon': 'center_lon', 'adm3_pco_1': 'adm3_pco_1', 'adm3_name_': 'adm3_name_', 'DENSITE_POP': 'DENSITE_POP', 'TAILLE_MEN': 'TAILLE_MEN', 'PART_FEM': 'PART_FEM', 'PART_HOM': 'PART_HOM', 'ECART_SEXE': 'ECART_SEXE', 'population_kadiogo_Nombre de ménages': 'population_kadiogo_Nombre de ménages', 'population_kadiogo_Population résidente - Ensemble': 'population_kadiogo_Population résidente - Ensemble', 'population_kadiogo_Population résidente - Homme': 'population_kadiogo_Population résidente - Homme', 'population_kadiogo_Population résidente - Femme': 'population_kadiogo_Population résidente - Femme', 'population_kadiogo_Rapport de masculinité': 'population_kadiogo_Rapport de masculinité', });
+lyr_Communes_0.set('fieldImages', {'fid': 'TextEdit', 'adm3_name': 'TextEdit', 'adm3_name1': 'TextEdit', 'adm3_name2': 'TextEdit', 'adm3_name3': 'TextEdit', 'adm3_pcode': 'TextEdit', 'adm2_name': 'TextEdit', 'adm2_name1': 'TextEdit', 'adm2_name2': 'TextEdit', 'adm2_name3': 'TextEdit', 'adm2_pcode': 'TextEdit', 'adm1_name': 'TextEdit', 'adm1_name1': 'TextEdit', 'adm1_name2': 'TextEdit', 'adm1_name3': 'TextEdit', 'adm1_pcode': 'TextEdit', 'adm0_name': 'TextEdit', 'adm0_name1': 'TextEdit', 'adm0_name2': 'TextEdit', 'adm0_name3': 'TextEdit', 'adm0_pcode': 'TextEdit', 'valid_on': 'DateTime', 'valid_to': 'DateTime', 'area_sqkm': 'TextEdit', 'version': 'TextEdit', 'lang': 'TextEdit', 'lang1': 'TextEdit', 'lang2': 'TextEdit', 'lang3': 'TextEdit', 'adm3_ref_n': 'TextEdit', 'center_lat': 'TextEdit', 'center_lon': 'TextEdit', 'adm3_pco_1': 'TextEdit', 'adm3_name_': 'TextEdit', 'DENSITE_POP': '', 'TAILLE_MEN': '', 'PART_FEM': '', 'PART_HOM': '', 'ECART_SEXE': '', 'population_kadiogo_Nombre de ménages': 'Range', 'population_kadiogo_Population résidente - Ensemble': 'Range', 'population_kadiogo_Population résidente - Homme': 'Range', 'population_kadiogo_Population résidente - Femme': 'Range', 'population_kadiogo_Rapport de masculinité': 'Range', });
+lyr_Communes_0.set('fieldLabels', {'fid': 'hidden field', 'adm3_name': 'hidden field', 'adm3_name1': 'hidden field', 'adm3_name2': 'hidden field', 'adm3_name3': 'hidden field', 'adm3_pcode': 'hidden field', 'adm2_name': 'hidden field', 'adm2_name1': 'hidden field', 'adm2_name2': 'hidden field', 'adm2_name3': 'hidden field', 'adm2_pcode': 'hidden field', 'adm1_name': 'hidden field', 'adm1_name1': 'hidden field', 'adm1_name2': 'hidden field', 'adm1_name3': 'hidden field', 'adm1_pcode': 'hidden field', 'adm0_name': 'hidden field', 'adm0_name1': 'hidden field', 'adm0_name2': 'hidden field', 'adm0_name3': 'hidden field', 'adm0_pcode': 'hidden field', 'valid_on': 'hidden field', 'valid_to': 'hidden field', 'area_sqkm': 'hidden field', 'version': 'hidden field', 'lang': 'hidden field', 'lang1': 'hidden field', 'lang2': 'hidden field', 'lang3': 'hidden field', 'adm3_ref_n': 'hidden field', 'center_lat': 'hidden field', 'center_lon': 'hidden field', 'adm3_pco_1': 'hidden field', 'adm3_name_': 'hidden field', 'DENSITE_POP': 'inline label - visible with data', 'TAILLE_MEN': 'inline label - visible with data', 'PART_FEM': 'header label - always visible', 'PART_HOM': 'inline label - visible with data', 'ECART_SEXE': 'inline label - visible with data', 'population_kadiogo_Nombre de ménages': 'inline label - visible with data', 'population_kadiogo_Population résidente - Ensemble': 'inline label - visible with data', 'population_kadiogo_Population résidente - Homme': 'inline label - visible with data', 'population_kadiogo_Population résidente - Femme': 'inline label - visible with data', 'population_kadiogo_Rapport de masculinité': 'inline label - visible with data', });
+lyr_Communes_0.on('precompose', function(evt) {
+    evt.context.globalCompositeOperation = 'normal';
+});
